@@ -67,7 +67,11 @@ class Command(BaseCommand):
 
         try:
             db_info = self.backup_database(tmp_target)
-            media_info = self.backup_media(tmp_target / 'media', include_media=not options['no_media'])
+            media_info = self.backup_media(
+                tmp_target / 'media',
+                include_media=not options['no_media'],
+                exclude=self._media_excludes(backup_root),
+            )
             manifest = {
                 'created_at': timezone.now().isoformat(),
                 'keep': keep,
@@ -173,13 +177,29 @@ class Command(BaseCommand):
             'size_bytes': dest_path.stat().st_size,
         }
 
-    def backup_media(self, dest_path, include_media=True):
+    def _media_excludes(self, backup_root):
+        """Top-level media dirs to skip when copying media into a backup.
+
+        Prevents recursion when the backup dir lives inside MEDIA_ROOT
+        (e.g. /app/media/backups on a persistent volume) and skips the
+        transient ID-card export zips.
+        """
+        excludes = {'exports'}
+        media_root = Path(settings.MEDIA_ROOT).resolve()
+        try:
+            rel = backup_root.resolve().relative_to(media_root)
+            excludes.add(rel.parts[0])
+        except ValueError:
+            pass
+        return excludes
+
+    def backup_media(self, dest_path, include_media=True, exclude=()):
         media_root = Path(settings.MEDIA_ROOT)
         if not include_media:
             return {'source': str(media_root), 'copied': False, 'reason': 'disabled'}
 
         if media_root.exists():
-            shutil.copytree(media_root, dest_path)
+            shutil.copytree(media_root, dest_path, ignore=shutil.ignore_patterns(*exclude))
             copied = True
         else:
             dest_path.mkdir(parents=True, exist_ok=True)
