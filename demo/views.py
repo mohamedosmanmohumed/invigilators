@@ -1,5 +1,6 @@
 import base64
 import io
+import json
 import mimetypes
 import os
 import re
@@ -7,6 +8,7 @@ import threading
 import uuid
 import zipfile
 from functools import lru_cache, wraps
+from pathlib import Path
 
 import qrcode
 
@@ -207,15 +209,80 @@ def developer_panel(request):
     })
 
 
+BACKUP_DIR_RE = re.compile(r'^\d{8}-\d{6}-\d{6}$')
+
+
+def _backup_dir():
+    return Path(os.environ.get('BACKUP_DIR') or str(dj_settings.BASE_DIR / 'backups'))
+
+
+def _list_backups():
+    backup_dir = _backup_dir()
+    items = []
+    if not backup_dir.is_dir():
+        return items
+    for path in sorted(backup_dir.iterdir(), reverse=True):
+        if not path.is_dir() or not BACKUP_DIR_RE.match(path.name):
+            continue
+        info = {
+            'name': path.name,
+            'created_at': path.name,
+            'engine': '',
+            'size_mb': 0,
+            'has_media': (path / 'media').is_dir(),
+        }
+        manifest = path / 'backup-info.json'
+        if manifest.exists():
+            try:
+                data = json.loads(manifest.read_text(encoding='utf-8'))
+                info['created_at'] = data.get('created_at') or path.name
+                db_info = data.get('database') or {}
+                info['engine'] = db_info.get('engine', '').split('.')[-1]
+                info['size_mb'] = round((db_info.get('size_bytes') or 0) / 1048576, 2)
+            except (ValueError, OSError):
+                pass
+        items.append(info)
+    return items
+
+
 @backup_required
 def backup_page(request):
-    backup_dir = os.environ.get('BACKUP_DIR') or str(dj_settings.BASE_DIR / 'backups')
-    latest_name = ''
-    latest_file = os.path.join(backup_dir, 'latest-backup.txt')
-    if os.path.exists(latest_file):
-        with open(latest_file, encoding='utf-8') as f:
-            latest_name = f.read().strip()
-    return render(request, 'demo/backup.html', {'latest_backup': latest_name})
+    backups = _list_backups()
+    latest_name = backups[0]['name'] if backups else ''
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        name = request.POST.get('backup', '')
+        backup_path = _backup_dir() / name
+        if action not in ('restore_db', 'restore_media', 'restore_all'):
+            messages.error(request, 'Unknown backup action.')
+            return redirect('backup_page')
+        if not BACKUP_DIR_RE.match(name) or not backup_path.is_dir():
+            messages.error(request, 'Backup not found.')
+            return redirect('backup_page')
+
+        command = BackupDataCommand(stdout=io.StringIO())
+        try:
+            if action in ('restore_db', 'restore_all'):
+                command.restore_database(backup_path)
+            if action in ('restore_media', 'restore_all'):
+                command.restore_media(backup_path)
+        except Exception as exc:
+            messages.error(request, f'Restore failed: {exc}')
+            return redirect('backup_page')
+
+        labels = {
+            'restore_db': 'database',
+            'restore_media': 'media files',
+            'restore_all': 'database and media files',
+        }
+        messages.success(request, f"{labels[action].title()} restored from backup {name}.")
+        return redirect('backup_page')
+
+    return render(request, 'demo/backup.html', {
+        'latest_backup': latest_name,
+        'backups': backups,
+    })
 
 
 @backup_required

@@ -149,17 +149,9 @@ class Command(BaseCommand):
 
     def _backup_postgres(self, db_config, dest_dir):
         dest_path = dest_dir / 'db.pgdump'
-        env = os.environ.copy()
-        env.update({
-            'PGHOST': db_config['HOST'],
-            'PGPORT': str(db_config.get('PORT') or '5432'),
-            'PGUSER': db_config['USER'],
-            'PGPASSWORD': db_config['PASSWORD'],
-            'PGDATABASE': db_config['NAME'],
-        })
         result = subprocess.run(
             ['pg_dump', '-Fc', '-f', str(dest_path)],
-            env=env,
+            env=self._pg_env(db_config),
             capture_output=True,
             text=True,
         )
@@ -206,3 +198,77 @@ class Command(BaseCommand):
             copied = False
 
         return {'source': str(media_root), 'copied': copied}
+
+    # ---------- Restore ----------
+
+    def _pg_env(self, db_config):
+        env = os.environ.copy()
+        env.update({
+            'PGHOST': db_config['HOST'],
+            'PGPORT': str(db_config.get('PORT') or '5432'),
+            'PGUSER': db_config['USER'],
+            'PGPASSWORD': db_config['PASSWORD'],
+            'PGDATABASE': db_config['NAME'],
+        })
+        return env
+
+    def restore_database(self, backup_path):
+        """Restore the database from a backup folder created by this command."""
+        backup_path = Path(backup_path)
+        db_config = settings.DATABASES['default']
+        engine = db_config.get('ENGINE')
+
+        if engine == 'django.db.backends.sqlite3':
+            src = backup_path / 'db.sqlite3'
+            if not src.exists():
+                raise CommandError(f'No db.sqlite3 found in {backup_path}')
+            from django.db import connections
+            connections.close_all()
+            shutil.copy2(src, Path(db_config['NAME']))
+            return {'engine': 'sqlite3', 'restored_from': str(src)}
+
+        if engine == 'django.db.backends.postgresql':
+            src = backup_path / 'db.pgdump'
+            if not src.exists():
+                raise CommandError(f'No db.pgdump found in {backup_path}')
+            result = subprocess.run(
+                ['pg_restore', '--clean', '--if-exists', '--no-owner',
+                 '-d', db_config['NAME'], str(src)],
+                env=self._pg_env(db_config),
+                capture_output=True,
+                text=True,
+            )
+            # pg_restore exits 1 when it completed with warnings (common
+            # with --clean on a live database); only >1 is fatal.
+            if result.returncode > 1:
+                raise CommandError(f'pg_restore failed: {result.stderr.strip()}')
+            return {
+                'engine': 'postgresql',
+                'restored_from': str(src),
+                'warnings': result.stderr.strip() or None,
+            }
+
+        raise CommandError(f'Unsupported database engine for restore: {engine}')
+
+    def restore_media(self, backup_path):
+        """Replace MEDIA_ROOT contents with the backup's media folder.
+
+        The 'backups' and 'exports' directories inside media are preserved.
+        """
+        backup_path = Path(backup_path)
+        src = backup_path / 'media'
+        if not src.exists():
+            raise CommandError(f'No media folder found in {backup_path}')
+
+        media_root = Path(settings.MEDIA_ROOT)
+        preserve = {'backups', 'exports'}
+        if media_root.exists():
+            for child in media_root.iterdir():
+                if child.name in preserve:
+                    continue
+                if child.is_dir():
+                    shutil.rmtree(child)
+                else:
+                    child.unlink()
+        shutil.copytree(src, media_root, dirs_exist_ok=True)
+        return {'restored_from': str(src)}
