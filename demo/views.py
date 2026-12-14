@@ -4,7 +4,7 @@ import mimetypes
 import os
 import re
 import zipfile
-from functools import wraps
+from functools import lru_cache, wraps
 
 import qrcode
 
@@ -507,6 +507,7 @@ def exam_center_report(request):
             'signature_src': _data_uri(settings_obj.signature, max_px=600, image_format='PNG'),
             'logo_src': _logo_data_uri(),
             'dhh_logo_src': _static_image_data_uri('DHH.png', max_px=200),
+            'font_css': _pdf_font_css(),
         })
 
         try:
@@ -807,6 +808,29 @@ def _static_image_data_uri(filename, max_px=400, image_format='PNG'):
         return _pil_data_uri(f.read(), max_px=max_px, image_format=image_format)
 
 
+@lru_cache(maxsize=1)
+def _pdf_font_css():
+    """@font-face CSS embedding the bundled Bitstream Vera fonts as data URIs.
+
+    Print PDFs are rendered by headless Chromium from an HTML fragment with
+    no base URL, so /static/fonts/... would not resolve. Embedding the TTFs
+    keeps text rendering deterministic and identical to a browser that has
+    the fonts available.
+    """
+    def _b64(name):
+        path = dj_settings.BASE_DIR / 'static' / 'fonts' / name
+        return base64.b64encode(path.read_bytes()).decode()
+
+    regular = _b64('BitstreamVeraSans.ttf')
+    bold = _b64('BitstreamVeraSans-Bold.ttf')
+    return (
+        "@font-face{font-family:'CardSans';font-style:normal;font-weight:400;"
+        "src:url(data:font/ttf;base64,%s) format('truetype');}"
+        "@font-face{font-family:'CardSans';font-style:normal;font-weight:700;"
+        "src:url(data:font/ttf;base64,%s) format('truetype');}"
+    ) % (regular, bold)
+
+
 def _logo_data_uri():
     return _static_image_data_uri('logo.webp', max_px=200)
 
@@ -893,6 +917,7 @@ def export_id_cards(request):
             html = render_to_string('demo/print_sheets.html', {
                 'sheets': sheets,
                 'title': f'Invigilator ID Cards - {center.name}',
+                'font_css': _pdf_font_css(),
             })
             pdf_entries.append((_unique_pdf_filename(center.name, center.pk, used_names), html))
 

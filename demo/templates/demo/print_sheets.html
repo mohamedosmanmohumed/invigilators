@@ -5,9 +5,10 @@
     <title>{% if title %}{{ title }}{% else %}Invigilator ID Cards{% endif %}</title>
     <style>
         @page { size: A4 landscape; margin: 0; }
+        {{ font_css|safe }}
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Arial, sans-serif;
+            font-family: 'CardSans', 'Segoe UI', Arial, sans-serif;
             background: #fff;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
@@ -27,6 +28,7 @@
             padding: 0;
         }
         .cell .card { margin: 0 auto; }
+        .export-card .card { font-family: 'CardSans', 'Segoe UI', Arial, sans-serif; }
         .export-card .card-title .so,
         .export-card .card-title .en { font-weight: 800; }
         .export-card .fields { text-align: left; }
