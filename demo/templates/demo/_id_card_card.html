@@ -1,0 +1,243 @@
+<style>
+    .card {
+        position: relative;
+        width: 340px;
+        background: #fff;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+        border: 1px solid #e5e7eb;
+        font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    .card-header {
+        background-color: #1e3a8a;
+        background-image: linear-gradient(135deg, #1e3a8a 0%, #4338ca 55%, #7c3aed 100%);
+        color: #fff;
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 0;
+    }
+    .card-header img.logo {
+        width: 52px;
+        height: 52px;
+        background: #fff;
+        border-radius: 12px;
+        object-fit: contain;
+        padding: 4px;
+        flex-shrink: 0;
+        margin-right: 14px;
+    }
+    .card-header .org { flex: 1; min-width: 0; }
+    .card-header .org .name {
+        font-size: 14px;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+    .card-header .org .sub {
+        font-size: 10px;
+        opacity: 0.85;
+        margin-top: 2px;
+    }
+    .card-title {
+        text-align: center;
+        padding: 10px 12px 4px;
+    }
+    .card-title .so {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: #1e3a8a;
+    }
+    .card-title .en {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        color: #6b7280;
+        text-transform: uppercase;
+    }
+    .card-body {
+        display: flex;
+        gap: 0;
+        padding: 16px 18px 8px;
+    }
+    .photo-wrap {
+        width: 91px;
+        height: 117px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 2px solid #c7d2fe;
+        background: #f3f4f6;
+        flex-shrink: 0;
+        margin-right: 14px;
+    }
+    .photo-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .photo-wrap .placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #9ca3af;
+        font-size: 11px;
+        text-align: center;
+        padding: 4px;
+    }
+    .fields { flex: 1; min-width: 0; }
+    .field { margin-bottom: 7px; }
+    .field .label {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #6b7280;
+    }
+    .field .label .en {
+        font-weight: 500;
+        text-transform: none;
+        letter-spacing: 0;
+        color: #9ca3af;
+    }
+    .field .value {
+        font-size: 13px;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.25;
+        overflow-wrap: break-word;
+        word-break: break-word;
+    }
+    .name-block {
+        background: #eef2ff;
+        border-left: 3px solid #4f46e5;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+    }
+    .name-block .value {
+        font-size: 15px;
+        color: #1e1b4b;
+    }
+    .signature-box {
+        position: absolute;
+        right: 10px;
+        bottom: 4px;
+        width: 220px;
+        text-align: center;
+        z-index: 2;
+    }
+    .signature-box .sig-img {
+        position: relative;
+        z-index: 1;
+        max-height: 90px;
+        max-width: 210px;
+        object-fit: contain;
+        top: 34px;
+    }
+    .signature-box .sig-line {
+        border-bottom: 1.5px solid #374151;
+        height: 0;
+        margin: 6px 0;
+    }
+    .signature-box .sig-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-top: 4px;
+    }
+    .signature-box .sig-name {
+        font-size: 10px;
+        font-weight: 600;
+        color: #4b5563;
+        margin-top: 2px;
+    }
+    .qr-box {
+        text-align: center;
+        flex-shrink: 0;
+        margin-left: 14px;
+    }
+    .qr-box img {
+        width: 56px;
+        height: 56px;
+        display: block;
+    }
+</style>
+
+<div class="card">
+    <div class="card-header">
+        <img class="logo" src="{{ logo_src }}" alt="Logo">
+        <div class="org">
+            <div class="name">Jamhuuriyada Somaliland</div>
+            <div class="sub">Wasaarada Waxbarashada iyo Sayniska</div>
+            <div class="sub" style="font-weight:700;opacity:1;color:#fff;">Dawladda Hoose Hargeysa</div>
+            <div class="sub" style="font-weight:700;opacity:1;color:#fff;">Xafiiska Waxbarashada Degmada Hargeysa</div>
+        </div>
+    </div>
+
+    <div class="card-title">
+        <div class="so">KAADHKA AQOONSIGA ILAALADA</div>
+        <div class="en">ID Card for Invigilator</div>
+    </div>
+
+    <div class="card-body">
+        <div class="photo-wrap">
+            {% if photo_src %}
+                <img src="{{ photo_src }}" alt="{{ invigilator.full_name }}">
+            {% else %}
+                <div class="placeholder">Sawir la'aan<br>No photo</div>
+            {% endif %}
+        </div>
+        <div class="fields">
+            <div class="name-block field">
+                <div class="label">Magaca <span class="en">/ Full Name</span></div>
+                <div class="value">{{ invigilator.full_name }}</div>
+            </div>
+            <div class="field">
+                <div class="label">Lambarka <span class="en">/ Phone</span></div>
+                <div class="value">{{ invigilator.phone }}</div>
+            </div>
+            <div class="field">
+                <div class="label">Jinsi <span class="en">/ Gender</span></div>
+                <div class="value">{{ invigilator.gender_somali }} <span style="font-weight:500;color:#6b7280;font-size:11px">({{ invigilator.get_gender_display }})</span></div>
+            </div>
+            <div class="field">
+                <div class="label">Goobta Shaqada <span class="en">/ Workplace</span></div>
+                <div class="value">{{ invigilator.workplace.name }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body" style="padding-top:0;padding-bottom:95px;">
+        <div class="fields" style="flex:1;">
+            <div class="field">
+                <div class="label">Goobta Imtixanka <span class="en">/ Exam Center</span></div>
+                <div class="value">{{ assignment.exam_center.name }}</div>
+            </div>
+            <div class="field">
+                <div class="label">Taarikhda <span class="en">/ Date</span></div>
+                <div class="value">{{ assignment.date_range_label }}</div>
+            </div>
+            <div class="field">
+                <div class="label">Sannad Dugsiyeed <span class="en">/ Academic Year</span></div>
+                <div class="value">{{ assignment.scholastic_year }}</div>
+            </div>
+        </div>
+        <div class="qr-box" style="align-self:center;">
+            <img src="{{ qr_code }}" alt="QR">
+        </div>
+    </div>
+
+    <div class="signature-box">
+        {% if signature_src %}
+            <img class="sig-img" src="{{ signature_src }}" alt="Signature">
+        {% endif %}
+        <div class="sig-line"></div>
+        <div class="sig-label">Saxeexa Gudoomiyaha.</div>
+        {% if chairman_name %}
+            <div class="sig-name">{{ chairman_name }}</div>
+        {% endif %}
+    </div>
+</div>

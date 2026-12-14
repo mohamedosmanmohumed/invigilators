@@ -1,0 +1,85 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Auto-Assign Invigilators - Xafiiska Waxbarashada Degmada Hargeysa{% endblock %}
+
+{% block content %}
+    <div class="animate-fade-in max-w-2xl mx-auto">
+        <div class="flex items-center space-x-4 mb-8">
+            <a href="{% url 'assignment_list' %}" class="p-2 text-gray-600 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-3xl font-extrabold text-gray-900">Auto-Assign Invigilators</h1>
+                <p class="text-gray-600">Randomly assign available invigilators to SLENCB exam centers based on staffing needs</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-6">
+            <form method="post">
+                {% csrf_token %}
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="{{ form.exam_start_date.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Exam Start Date *</label>
+                            {{ form.exam_start_date }}
+                            {% if form.exam_start_date.errors %}
+                                <p class="mt-2 text-sm text-red-600">{{ form.exam_start_date.errors }}</p>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <label for="{{ form.exam_end_date.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Exam End Date *</label>
+                            {{ form.exam_end_date }}
+                            {% if form.exam_end_date.errors %}
+                                <p class="mt-2 text-sm text-red-600">{{ form.exam_end_date.errors }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500 -mt-3">Scholastic year: <span class="font-medium text-indigo-700">2026-2027</span></p>
+
+                    {% if needs_confirm %}
+                        <div class="bg-amber-50 border border-amber-300 rounded-xl p-4">
+                            <div class="flex items-start space-x-3">
+                                <svg class="w-6 h-6 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                </svg>
+                                <div>
+                                    <p class="font-semibold text-amber-800">Assignments already exist</p>
+                                    <p class="text-sm text-amber-700 mt-1">There are already <span class="font-bold">{{ existing_count }}</span> assignment(s) in the system. Running auto-assign will delete all previous auto-assigned records and create a fresh set. Are you sure you want to continue?</p>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="confirm" value="1">
+                    {% endif %}
+
+                    <div class="flex flex-wrap items-center gap-3 pt-4">
+                        <button type="submit" class="btn-gradient px-8 py-3 rounded-xl text-white font-medium flex items-center space-x-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            <span>{% if needs_confirm %}Yes, Run Auto-Assign{% else %}Run SLENCB Auto-Assignment{% endif %}</span>
+                        </button>
+                        <a href="{% url 'assignment_list' %}" class="px-6 py-3 rounded-xl text-gray-700 font-medium hover:bg-gray-100 transition-colors">
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-6">
+            <div class="flex items-start space-x-4">
+                <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-blue-800 mb-1">How it works</h3>
+                    <p class="text-sm text-blue-700">The system collects all available invigilators, shuffles them randomly, and fills each SLENCB exam center up to its "Invigilators Needed" count for the chosen date. Invigilators already assigned on that date are skipped, and centers that are already fully staffed are left untouched.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

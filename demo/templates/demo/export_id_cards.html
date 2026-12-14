@@ -1,0 +1,68 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Export ID Cards - Xafiiska Waxbarashada Degmada Hargeysa{% endblock %}
+
+{% block content %}
+    <div class="animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Export ID Cards</h1>
+                <p class="text-gray-600">Select assignments — landscape A4, 3 cards per page, grouped by exam center and sorted alphabetically. The ZIP downloads automatically.</p>
+            </div>
+            <div class="flex flex-wrap gap-3 mt-4 sm:mt-0">
+                {% if assignments %}
+                    <button type="submit" form="export-form" class="btn-gradient px-6 py-3 rounded-xl text-white font-medium flex items-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        <span>Export</span>
+                    </button>
+                {% endif %}
+                <a href="{% url 'assignment_list' %}" class="px-6 py-3 rounded-xl text-gray-700 font-medium border border-gray-300 hover:bg-gray-50 transition-colors">
+                    Back to Assignments
+                </a>
+            </div>
+        </div>
+
+        <form method="post" id="export-form">
+            {% csrf_token %}
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
+                <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-gray-900">Assignments ({{ assignments.count }})</h2>
+                    <label class="flex items-center space-x-2 text-sm text-gray-600">
+                        <input type="checkbox" id="select-all" class="w-4 h-4 text-teal-600 rounded focus:ring-teal-500">
+                        <span>Select all</span>
+                    </label>
+                </div>
+                <div class="divide-y divide-gray-100">
+                    {% for assignment in assignments %}
+                        <label class="px-6 py-3 flex items-center space-x-4 hover:bg-gray-50 cursor-pointer">
+                            <input type="checkbox" name="assignment_ids" value="{{ assignment.pk }}" class="assignment-check w-4 h-4 text-teal-600 rounded focus:ring-teal-500">
+                            <div class="min-w-0 flex-1">
+                                <p class="font-medium text-gray-900">{{ assignment.invigilator.full_name }}</p>
+                                <p class="text-sm text-gray-500">{{ assignment.invigilator.workplace.name }} &rarr; {{ assignment.exam_center.name }} &middot; {{ assignment.date_range_label }} &middot; SY {{ assignment.scholastic_year }}</p>
+                            </div>
+                            <a href="{% url 'assignment_id_card' assignment.pk %}" target="_blank" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium flex-shrink-0" onclick="event.stopPropagation()">Preview</a>
+                        </label>
+                    {% empty %}
+                        <div class="px-6 py-12 text-center text-gray-500">No assignments yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </form>
+    </div>
+
+    <script>
+        const selectAll = document.getElementById('select-all');
+        const checks = document.querySelectorAll('.assignment-check');
+        if (selectAll) {
+            selectAll.addEventListener('change', function() {
+                checks.forEach(c => c.checked = selectAll.checked);
+            });
+            checks.forEach(c => c.addEventListener('change', function() {
+                selectAll.checked = [...checks].every(x => x.checked);
+            }));
+        }
+    </script>
+{% endblock %}

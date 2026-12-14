@@ -1,0 +1,49 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Delete Exam Center - Xafiiska Waxbarashada Degmada Hargeysa{% endblock %}
+
+{% block content %}
+    <div class="animate-fade-in max-w-2xl mx-auto">
+        <div class="flex items-center space-x-4 mb-8">
+            <a href="{% url 'exam_center_list' %}" class="p-2 text-gray-600 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-3xl font-extrabold text-gray-900">Delete Exam Center</h1>
+                <p class="text-gray-600">This action cannot be undone</p>
+            </div>
+        </div>
+
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-8">
+            <div class="flex items-start space-x-4">
+                <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <h3 class="text-lg font-bold text-red-800 mb-2">Warning</h3>
+                    <p class="text-red-700 mb-4">Are you sure you want to delete <strong>{{ exam_center.name }}</strong>?</p>
+                    <p class="text-red-700 mb-6">This will also delete all assignments at this exam center. This action cannot be undone.</p>
+
+                    <div class="flex items-center space-x-4">
+                        <form method="post" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-xl font-medium transition-colors flex items-center space-x-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                                <span>Yes, Delete</span>
+                            </button>
+                        </form>
+                        <a href="{% url 'exam_center_list' %}" class="px-6 py-3 rounded-xl text-gray-700 font-medium hover:bg-gray-200 transition-colors">
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

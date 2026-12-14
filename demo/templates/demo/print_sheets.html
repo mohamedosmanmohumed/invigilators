@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <title>{% if title %}{{ title }}{% else %}Invigilator ID Cards{% endif %}</title>
+    <style>
+        @page { size: A4 landscape; margin: 0; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #fff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        table.sheet {
+            width: 297mm;
+            height: 210mm;
+            border-collapse: collapse;
+            table-layout: fixed;
+            page-break-after: always;
+        }
+        table.sheet:last-child { page-break-after: auto; }
+        td.cell {
+            width: 33.333%;
+            vertical-align: middle;
+            text-align: center;
+            padding: 0;
+        }
+        .cell .card { margin: 0 auto; }
+        .export-card .card-title .so,
+        .export-card .card-title .en { font-weight: 800; }
+        .export-card .fields { text-align: left; }
+        .export-card .photo-wrap { margin-right: 28px; }
+    </style>
+</head>
+<body>
+    {% for sheet in sheets %}
+    <table class="sheet">
+        <tr>
+            {% for card in sheet %}
+            <td class="cell">
+                {% if card %}
+                    <div class="export-card">
+                        {% include 'demo/_id_card_card.html' with assignment=card.assignment invigilator=card.invigilator logo_src=card.logo_src photo_src=card.photo_src signature_src=card.signature_src chairman_name=card.chairman_name qr_code=card.qr_code %}
+                    </div>
+                {% endif %}
+            </td>
+            {% endfor %}
+        </tr>
+    </table>
+    {% endfor %}
+</body>
+</html>

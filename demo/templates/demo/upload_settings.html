@@ -1,0 +1,67 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}Photo Upload Dates - Xafiiska Waxbarashada Degmada Hargeysa{% endblock %}
+
+{% block content %}
+    <div class="animate-fade-in max-w-2xl mx-auto">
+        <div class="mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Photo Upload Dates</h1>
+            <p class="text-gray-600">Set the dates when invigilators can upload their photos</p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+            <form method="post">
+                {% csrf_token %}
+                <div class="space-y-6">
+                    <div>
+                        <label for="{{ form.upload_start_date.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Upload Start Date</label>
+                        {{ form.upload_start_date }}
+                        {% if form.upload_start_date.errors %}
+                            <p class="mt-2 text-sm text-red-600">{{ form.upload_start_date.errors }}</p>
+                        {% endif %}
+                        <p class="mt-2 text-sm text-gray-500">Invigilators cannot upload photos before this date. Leave empty for no start limit.</p>
+                    </div>
+
+                    <div>
+                        <label for="{{ form.upload_end_date.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Upload End Date</label>
+                        {{ form.upload_end_date }}
+                        {% if form.upload_end_date.errors %}
+                            <p class="mt-2 text-sm text-red-600">{{ form.upload_end_date.errors }}</p>
+                        {% endif %}
+                        <p class="mt-2 text-sm text-gray-500">Invigilators cannot upload photos after this date. Leave empty for no end limit.</p>
+                    </div>
+
+                    {% if form.non_field_errors %}
+                        <p class="text-sm text-red-600">{{ form.non_field_errors }}</p>
+                    {% endif %}
+
+                    <div class="flex flex-wrap items-center gap-3 pt-4">
+                        <button type="submit" class="btn-gradient px-8 py-3 rounded-xl text-white font-medium flex items-center space-x-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            <span>Save Dates</span>
+                        </button>
+                        <a href="{% url 'photo_upload_portal' %}" class="px-6 py-3 rounded-xl text-gray-700 font-medium border border-gray-300 hover:bg-gray-50 transition-colors">
+                            View Upload Page
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-6 mt-6">
+            <div class="flex items-start space-x-4">
+                <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-blue-800 mb-1">How it works</h3>
+                    <p class="text-sm text-blue-700">When both dates are empty, the photo upload page is always open. Set a start and/or end date to limit the upload window — invigilators will see a notice instead of the form outside that period.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

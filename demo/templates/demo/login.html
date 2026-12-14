@@ -1,0 +1,181 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}">
+    <title>Login - Xafiiska Waxbarashada Degmada Hargeysa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                },
+            },
+        }
+    </script>
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+    <style>
+        #login-loader {
+            background:
+                radial-gradient(40rem 26rem at 15% 10%, rgba(45, 212, 191, 0.35), transparent 60%),
+                radial-gradient(36rem 24rem at 85% 85%, rgba(34, 211, 238, 0.30), transparent 60%),
+                radial-gradient(30rem 22rem at 80% 10%, rgba(129, 140, 248, 0.22), transparent 60%),
+                rgba(240, 253, 250, 0.55);
+            -webkit-backdrop-filter: blur(18px) saturate(160%);
+            backdrop-filter: blur(18px) saturate(160%);
+        }
+        .loader-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(70px);
+            opacity: .45;
+            animation: loader-float 9s ease-in-out infinite;
+        }
+        @keyframes loader-float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-36px) scale(1.1); }
+        }
+        .loader-logo { animation: loader-pulse 2.2s ease-in-out infinite; }
+        @keyframes loader-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.07); }
+        }
+        .loader-ring {
+            position: relative;
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, .28);
+            border-top-color: #22d3ee;
+            border-right-color: #14b8a6;
+            animation: loader-spin 1.1s linear infinite;
+            box-shadow: 0 0 34px rgba(34, 211, 238, .35);
+        }
+        .loader-ring::before {
+            content: '';
+            position: absolute;
+            inset: 9px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-bottom-color: #14b8a6;
+            border-left-color: #0d9488;
+            animation: loader-spin 1.7s linear infinite reverse;
+        }
+        .loader-ring::after {
+            content: '';
+            position: absolute;
+            inset: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #14b8a6, #22d3ee);
+            box-shadow: 0 0 26px rgba(20, 184, 166, .55);
+        }
+        @keyframes loader-spin { to { transform: rotate(360deg); } }
+        .loader-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 45%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #14b8a6, #22d3ee, #a5f3fc);
+            box-shadow: 0 0 14px rgba(34, 211, 238, .6);
+            animation: loader-slide 1.5s ease-in-out infinite;
+        }
+        @keyframes loader-slide {
+            0% { transform: translateX(-120%); }
+            100% { transform: translateX(260%); }
+        }
+        .loader-dots::after { content: ''; animation: loader-dots 1.4s steps(1, end) infinite; }
+        @keyframes loader-dots {
+            0% { content: ''; }
+            25% { content: '.'; }
+            50% { content: '..'; }
+            75%, 100% { content: '...'; }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-md">
+        <div class="text-center mb-8">
+            <div class="w-20 h-20 mx-auto mb-4 bg-white rounded-2xl shadow-2xl flex items-center justify-center p-2">
+                <img src="{% static 'logo.webp' %}" alt="Logo" class="w-full h-full object-contain">
+            </div>
+            <h1 class="text-2xl font-bold text-white">Xafiiska Waxbarashada Degmada Hargeysa</h1>
+            
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-2xl p-8">
+            <h2 class="text-xl font-bold text-gray-900 mb-6">Sign In</h2>
+
+            {% if error %}
+                <div class="flex items-center p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 mb-6">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                    <span class="font-medium">{{ error }}</span>
+                </div>
+            {% endif %}
+
+            <form method="post" id="signin-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+                <div class="space-y-5">
+                    <div>
+                        <label for="username" class="block text-sm font-semibold text-gray-700 mb-2">Username</label>
+                        <input type="text" id="username" name="username" required autofocus
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all"
+                               placeholder="Enter username">
+                    </div>
+                    <div>
+                        <label for="password" class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                        <input type="password" id="password" name="password" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all"
+                               placeholder="Enter password">
+                    </div>
+                    <button type="submit" id="signin-btn" class="btn-gradient w-full px-8 py-3 rounded-xl text-white font-semibold flex items-center justify-center">
+                        <span id="signin-text">Sign In</span>
+                        <span id="signin-spinner" class="hidden"><span class="loading-spinner inline-block"></span></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <p class="text-center text-white/70 text-sm mt-6">© 2026 Xafiiska Waxbarashada Degmada Hargeysa</p>
+    </div>
+
+    <div id="login-loader" class="fixed inset-0 z-[100] items-center justify-center overflow-hidden px-4" style="display:none;">
+        <div class="loader-orb w-96 h-96 bg-teal-300/50 -top-24 -left-24"></div>
+        <div class="loader-orb w-80 h-80 bg-cyan-300/50 -bottom-20 -right-20" style="animation-delay:-3s"></div>
+        <div class="loader-orb w-64 h-64 bg-indigo-300/40 top-1/4 right-1/4" style="animation-delay:-6s"></div>
+        <div class="glass relative rounded-[2rem] px-10 sm:px-14 py-12 text-center border border-white/70 shadow-2xl max-w-sm w-full">
+            <div class="loader-logo w-20 h-20 mx-auto mb-7 bg-white rounded-2xl shadow-2xl flex items-center justify-center p-2">
+                <img src="{% static 'logo.webp' %}" alt="Logo" class="w-full h-full object-contain">
+            </div>
+            <div class="loader-ring mx-auto mb-7"></div>
+            <h2 class="text-2xl font-extrabold text-gray-900 tracking-tight">Signing you in<span class="loader-dots"></span></h2>
+            <p class="text-sm text-gray-500 mt-2">Please wait while we verify your credentials</p>
+            <div class="mt-7 h-1.5 w-56 max-w-full mx-auto rounded-full bg-white/70 border border-white/60 overflow-hidden relative">
+                <div class="loader-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('signin-form').addEventListener('submit', function () {
+            var btn = document.getElementById('signin-btn');
+            btn.disabled = true;
+            btn.classList.add('opacity-80', 'cursor-wait');
+            document.getElementById('signin-text').classList.add('hidden');
+            document.getElementById('signin-spinner').classList.remove('hidden');
+            document.getElementById('login-loader').style.display = 'flex';
+        });
+    </script>
+</body>
+</html>

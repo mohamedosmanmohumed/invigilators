@@ -1,0 +1,84 @@
+{% extends 'demo/base.html' %}
+
+{% block title %}{{ title }} - Xafiiska Waxbarashada Degmada Hargeysa{% endblock %}
+
+{% block content %}
+    <div class="animate-fade-in max-w-2xl mx-auto">
+        <div class="flex items-center space-x-4 mb-8">
+            <a href="{% url 'invigilator_list' %}" class="p-2 text-gray-600 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-3xl font-extrabold text-gray-900">{{ title }}</h1>
+                <p class="text-gray-600">Fill in the invigilator details below</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+            <form method="post">
+                {% csrf_token %}
+                <div class="space-y-6">
+                    <div>
+                        <label for="{{ form.full_name.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Full Name *</label>
+                        {{ form.full_name }}
+                        {% if form.full_name.errors %}
+                            <p class="mt-2 text-sm text-red-600">{{ form.full_name.errors }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <label for="{{ form.phone.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Phone Number *</label>
+                        {{ form.phone }}
+                        <p class="mt-2 text-sm text-gray-500">Accepted formats: 0634000001, 634000001, or 4000001.</p>
+                        {% if form.phone.errors %}
+                            <p class="mt-2 text-sm text-red-600">{{ form.phone.errors }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <label for="{{ form.email.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <p class="mt-2 text-sm text-red-600">{{ form.email.errors }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="{{ form.gender.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Gender *</label>
+                            {{ form.gender }}
+                            {% if form.gender.errors %}
+                                <p class="mt-2 text-sm text-red-600">{{ form.gender.errors }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.workplace.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">Workplace *</label>
+                            {{ form.workplace }}
+                            {% if form.workplace.errors %}
+                                <p class="mt-2 text-sm text-red-600">{{ form.workplace.errors }}</p>
+                            {% endif %}
+                            {% if not form.workplace.field.queryset.exists %}
+                                <p class="mt-2 text-sm text-red-600">No workplaces available. <a href="{% url 'workplace_create' %}" class="text-red-700 font-medium hover:underline">Add a workplace first</a>.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 pt-4">
+                        <button type="submit" class="btn-gradient px-8 py-3 rounded-xl text-white font-medium flex items-center space-x-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            <span>Save Invigilator</span>
+                        </button>
+                        <a href="{% url 'invigilator_list' %}" class="px-6 py-3 rounded-xl text-gray-700 font-medium hover:bg-gray-100 transition-colors">
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
