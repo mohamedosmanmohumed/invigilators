@@ -47,6 +47,7 @@ urlpatterns = [
     path('assignments/create/', views.assignment_create, name='assignment_create'),
     path('assignments/<int:pk>/edit/', views.assignment_edit, name='assignment_edit'),
     path('assignments/export-id-cards/', views.export_id_cards, name='export_id_cards'),
+    path('assignments/export-id-cards/status/<str:job_id>/', views.export_id_cards_status, name='export_id_cards_status'),
     path('assignments/<int:pk>/id-card/', views.assignment_id_card, name='assignment_id_card'),
     path('verify/<int:pk>/', views.invigilator_verify, name='invigilator_verify'),
     path('assignments/<int:pk>/delete/', views.assignment_delete, name='assignment_delete'),

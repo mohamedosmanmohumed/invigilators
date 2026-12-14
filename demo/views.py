@@ -3,12 +3,14 @@ import io
 import mimetypes
 import os
 import re
+import threading
+import uuid
 import zipfile
 from functools import lru_cache, wraps
 
 import qrcode
 
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse, Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.core.exceptions import PermissionDenied
@@ -878,74 +880,117 @@ def _unique_pdf_filename(name, pk, used_names):
     return candidate
 
 
+def _id_cards_zip_bytes(assignments, base_url):
+    settings_obj = PhotoUploadSettings.get_settings()
+    logo_src = _logo_data_uri()
+    signature_src = _data_uri(settings_obj.signature, max_px=600, image_format='PNG')
+
+    center_groups = {}
+    for assignment in assignments:
+        group = center_groups.setdefault(assignment.exam_center_id, {
+            'center': assignment.exam_center,
+            'assignments': [],
+        })
+        group['assignments'].append(assignment)
+
+    pdf_entries = []
+    used_names = set()
+    for group in sorted(
+        center_groups.values(),
+        key=lambda item: (item['center'].name.lower(), item['center'].pk),
+    ):
+        center = group['center']
+        cards = []
+        for assignment in sorted(
+            group['assignments'],
+            key=lambda a: (a.invigilator.full_name.lower(), a.pk),
+        ):
+            cards.append({
+                'assignment': assignment,
+                'invigilator': assignment.invigilator,
+                'logo_src': logo_src,
+                'photo_src': _data_uri(assignment.invigilator.photo),
+                'signature_src': signature_src,
+                'chairman_name': settings_obj.chairman_name,
+                'qr_code': _qr_data_uri(assignment, base_url),
+            })
+
+        sheets = []
+        for i in range(0, len(cards), 3):
+            sheet = cards[i:i + 3]
+            sheet.extend([None] * (3 - len(sheet)))
+            sheets.append(sheet)
+        html = render_to_string('demo/print_sheets.html', {
+            'sheets': sheets,
+            'title': f'Invigilator ID Cards - {center.name}',
+            'font_css': _pdf_font_css(),
+        })
+        pdf_entries.append((_unique_pdf_filename(center.name, center.pk, used_names), html))
+
+    pdfs = _html_to_pdfs([html for _, html in pdf_entries])
+
+    zip_buf = io.BytesIO()
+    with zipfile.ZipFile(zip_buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for (filename, _), pdf_bytes in zip(pdf_entries, pdfs):
+            zf.writestr(filename, pdf_bytes)
+    return zip_buf.getvalue()
+
+
+def _id_cards_export_dir():
+    path = dj_settings.MEDIA_ROOT / 'exports'
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _id_cards_export_job(job_id, assignment_ids, base_url):
+    export_dir = _id_cards_export_dir()
+    tmp_path = export_dir / f'{job_id}.tmp'
+    final_path = export_dir / f'{job_id}.zip'
+    error_path = export_dir / f'{job_id}.error'
+    try:
+        assignments = list(Assignment.objects.select_related(
+            'invigilator__workplace', 'exam_center'
+        ).filter(pk__in=assignment_ids))
+        tmp_path.write_bytes(_id_cards_zip_bytes(assignments, base_url))
+        tmp_path.replace(final_path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        error_path.write_text('export failed')
+    finally:
+        from django.db import connection
+        connection.close()
+
+
+def export_id_cards_status(request, job_id):
+    if not re.fullmatch(r'[0-9a-f]{16}', job_id):
+        raise Http404
+    export_dir = _id_cards_export_dir()
+    zip_path = export_dir / f'{job_id}.zip'
+    if zip_path.exists():
+        response = FileResponse(zip_path.open('rb'), content_type='application/zip')
+        response['Content-Disposition'] = 'attachment; filename="invigilator_id_cards.zip"'
+        return response
+    if (export_dir / f'{job_id}.error').exists():
+        messages.error(request, 'ID card export failed. Please try again.')
+        return redirect('export_id_cards')
+    return render(request, 'demo/export_status.html', {'job_id': job_id})
+
+
 def export_id_cards(request):
     if request.method == 'POST':
         ids = request.POST.getlist('assignment_ids')
-        assignments = list(Assignment.objects.select_related(
-            'invigilator__workplace', 'exam_center'
-        ).filter(pk__in=ids))
-        if not assignments:
+        if not ids or not Assignment.objects.filter(pk__in=ids).exists():
             messages.error(request, 'Please select at least one assignment to export.')
             return redirect('export_id_cards')
 
-        settings_obj = PhotoUploadSettings.get_settings()
+        job_id = uuid.uuid4().hex[:16]
         base_url = _site_base_url(request)
-        logo_src = _logo_data_uri()
-        signature_src = _data_uri(settings_obj.signature, max_px=600, image_format='PNG')
-
-        center_groups = {}
-        for assignment in assignments:
-            group = center_groups.setdefault(assignment.exam_center_id, {
-                'center': assignment.exam_center,
-                'assignments': [],
-            })
-            group['assignments'].append(assignment)
-
-        pdf_entries = []
-        used_names = set()
-        for group in sorted(
-            center_groups.values(),
-            key=lambda item: (item['center'].name.lower(), item['center'].pk),
-        ):
-            center = group['center']
-            cards = []
-            for assignment in sorted(
-                group['assignments'],
-                key=lambda a: (a.invigilator.full_name.lower(), a.pk),
-            ):
-                cards.append({
-                    'assignment': assignment,
-                    'invigilator': assignment.invigilator,
-                    'logo_src': logo_src,
-                    'photo_src': _data_uri(assignment.invigilator.photo),
-                    'signature_src': signature_src,
-                    'chairman_name': settings_obj.chairman_name,
-                    'qr_code': _qr_data_uri(assignment, base_url),
-                })
-
-            sheets = []
-            for i in range(0, len(cards), 3):
-                sheet = cards[i:i + 3]
-                sheet.extend([None] * (3 - len(sheet)))
-                sheets.append(sheet)
-            html = render_to_string('demo/print_sheets.html', {
-                'sheets': sheets,
-                'title': f'Invigilator ID Cards - {center.name}',
-                'font_css': _pdf_font_css(),
-            })
-            pdf_entries.append((_unique_pdf_filename(center.name, center.pk, used_names), html))
-
-        pdfs = _html_to_pdfs([html for _, html in pdf_entries])
-
-        zip_buf = io.BytesIO()
-        with zipfile.ZipFile(zip_buf, 'w', zipfile.ZIP_DEFLATED) as zf:
-            for (filename, _), pdf_bytes in zip(pdf_entries, pdfs):
-                zf.writestr(filename, pdf_bytes)
-        zip_buf.seek(0)
-
-        response = HttpResponse(zip_buf.read(), content_type='application/zip')
-        response['Content-Disposition'] = 'attachment; filename="invigilator_id_cards.zip"'
-        return response
+        threading.Thread(
+            target=_id_cards_export_job,
+            args=(job_id, ids, base_url),
+            daemon=True,
+        ).start()
+        return redirect('export_id_cards_status', job_id=job_id)
 
     assignments = Assignment.objects.select_related(
         'invigilator__workplace', 'exam_center'
