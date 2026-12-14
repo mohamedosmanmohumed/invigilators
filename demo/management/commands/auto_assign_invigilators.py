@@ -11,7 +11,12 @@ class Command(BaseCommand):
         parser.add_argument(
             '--exam-date',
             type=str,
-            help='Exam date in YYYY-MM-DD format (default: today)',
+            help='Exam start date in YYYY-MM-DD format (default: today)',
+        )
+        parser.add_argument(
+            '--exam-end-date',
+            type=str,
+            help='Exam end date in YYYY-MM-DD format (default: same as --exam-date)',
         )
 
     def handle(self, *args, **options):
@@ -28,9 +33,21 @@ class Command(BaseCommand):
         else:
             exam_date = timezone.now().date()
 
-        self.stdout.write(f'Auto-assigning invigilators for SLENCB exam on {exam_date}')
+        exam_end_date = options.get('exam_end_date')
+        if exam_end_date:
+            try:
+                exam_end_date = datetime.strptime(exam_end_date, '%Y-%m-%d').date()
+            except ValueError:
+                self.stdout.write(
+                    self.style.ERROR('Invalid end date format. Use YYYY-MM-DD')
+                )
+                return
+        else:
+            exam_end_date = exam_date
 
-        stats = run_auto_assignment(exam_date)
+        self.stdout.write(f'Auto-assigning invigilators for SLENCB exam {exam_date} to {exam_end_date}')
+
+        stats = run_auto_assignment(exam_date, exam_end_date)
 
         self.stdout.write(f'Available invigilators: {stats["available"]}')
         self.stdout.write(f'Total invigilators needed: {stats["needed"]}')
@@ -62,6 +79,6 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f'\nSuccessfully created {stats["created"]} assignments for SLENCB exam on {exam_date}'
+                f'\nSuccessfully created {stats["created"]} assignments for SLENCB exam {exam_date} to {exam_end_date}'
             )
         )
