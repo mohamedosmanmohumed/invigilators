@@ -835,6 +835,20 @@ def _logo_data_uri():
     return _static_image_data_uri('logo.webp', max_px=200)
 
 
+def _site_base_url(request):
+    """Base URL encoded into QR codes.
+
+    Priority: SITE_BASE_URL setting/env var, then Railway's public domain
+    env var, then the domain the current request came in on.
+    """
+    if dj_settings.SITE_BASE_URL:
+        return dj_settings.SITE_BASE_URL.rstrip('/')
+    railway_domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN')
+    if railway_domain:
+        return f'https://{railway_domain}'
+    return request.build_absolute_uri('/').rstrip('/')
+
+
 def _qr_data_uri(assignment, base_url):
     url = base_url.rstrip('/') + reverse('invigilator_verify', args=[assignment.pk])
     img = qrcode.make(url, box_size=8, border=1)
@@ -875,7 +889,7 @@ def export_id_cards(request):
             return redirect('export_id_cards')
 
         settings_obj = PhotoUploadSettings.get_settings()
-        base_url = dj_settings.SITE_BASE_URL or request.build_absolute_uri('/')
+        base_url = _site_base_url(request)
         logo_src = _logo_data_uri()
         signature_src = _data_uri(settings_obj.signature, max_px=600, image_format='PNG')
 
@@ -945,7 +959,7 @@ def assignment_id_card(request, pk):
     )
     settings_obj = PhotoUploadSettings.get_settings()
 
-    base_url = dj_settings.SITE_BASE_URL or request.build_absolute_uri('/')
+    base_url = _site_base_url(request)
     card_url = base_url.rstrip('/') + reverse('invigilator_verify', args=[assignment.pk])
     qr_img = qrcode.make(card_url, box_size=8, border=1)
     buf = io.BytesIO()

@@ -30,8 +30,10 @@ ALLOWED_HOSTS = ['*']
 CSRF_TRUSTED_ORIGINS = ['https://*.up.railway.app']
 
 # Public site URL used in QR codes so they always point to the live site,
-# even when generating cards on localhost.
-SITE_BASE_URL = 'https://xwdh.pythonanywhere.com'
+# even when generating cards on localhost. Override with the SITE_BASE_URL
+# env var; when empty, the request's own domain (or Railway's public domain)
+# is used instead.
+SITE_BASE_URL = os.environ.get('SITE_BASE_URL', '')
 
 
 # Application definition
