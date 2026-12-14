@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import time
 from pathlib import Path
 
@@ -28,7 +29,7 @@ def prune_backup_dirs(backup_root, keep):
 
 
 class Command(BaseCommand):
-    help = 'Create a timestamped backup of the SQLite database and media files.'
+    help = 'Create a timestamped backup of the database (SQLite file or pg_dump for PostgreSQL) and media files.'
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -65,7 +66,7 @@ class Command(BaseCommand):
         tmp_target.mkdir(parents=True)
 
         try:
-            db_info = self.backup_database(tmp_target / 'db.sqlite3')
+            db_info = self.backup_database(tmp_target)
             media_info = self.backup_media(tmp_target / 'media', include_media=not options['no_media'])
             manifest = {
                 'created_at': timezone.now().isoformat(),
@@ -108,17 +109,23 @@ class Command(BaseCommand):
                     raise
                 time.sleep(delay)
 
-    def backup_database(self, dest_path):
+    def backup_database(self, dest_dir):
         db_config = settings.DATABASES['default']
         engine = db_config.get('ENGINE')
-        if engine != 'django.db.backends.sqlite3':
-            raise CommandError('backup_data currently supports SQLite databases only.')
 
+        if engine == 'django.db.backends.sqlite3':
+            return self._backup_sqlite(db_config, dest_dir)
+        if engine == 'django.db.backends.postgresql':
+            return self._backup_postgres(db_config, dest_dir)
+        raise CommandError(f'Unsupported database engine for backup: {engine}')
+
+    def _backup_sqlite(self, db_config, dest_dir):
         db_name = db_config.get('NAME')
         source_path = Path(db_name)
         if not source_path.exists():
             raise CommandError(f'SQLite database not found: {source_path}')
 
+        dest_path = dest_dir / 'db.sqlite3'
         source = sqlite3.connect(str(source_path))
         try:
             dest = sqlite3.connect(str(dest_path))
@@ -130,9 +137,39 @@ class Command(BaseCommand):
             source.close()
 
         return {
-            'engine': engine,
+            'engine': 'sqlite3',
             'source': str(source_path),
             'backup': str(dest_path),
+            'size_bytes': dest_path.stat().st_size,
+        }
+
+    def _backup_postgres(self, db_config, dest_dir):
+        dest_path = dest_dir / 'db.pgdump'
+        env = os.environ.copy()
+        env.update({
+            'PGHOST': db_config['HOST'],
+            'PGPORT': str(db_config.get('PORT') or '5432'),
+            'PGUSER': db_config['USER'],
+            'PGPASSWORD': db_config['PASSWORD'],
+            'PGDATABASE': db_config['NAME'],
+        })
+        result = subprocess.run(
+            ['pg_dump', '-Fc', '-f', str(dest_path)],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise CommandError(f'pg_dump failed: {result.stderr.strip()}')
+        if not dest_path.exists() or dest_path.stat().st_size == 0:
+            raise CommandError('pg_dump produced an empty backup file')
+
+        return {
+            'engine': 'postgresql',
+            'host': db_config['HOST'],
+            'database': db_config['NAME'],
+            'backup': str(dest_path),
+            'format': 'pg_dump custom (-Fc)',
             'size_bytes': dest_path.stat().st_size,
         }
 
