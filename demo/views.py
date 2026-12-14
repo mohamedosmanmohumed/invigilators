@@ -732,18 +732,7 @@ def _html_to_pdfs(html_list, landscape=True):
                 html = page_style + html
         htmls.append(html)
 
-    try:
-        return _html_to_pdfs_playwright(htmls, landscape=landscape)
-    except Exception:
-        pass
-
-    try:
-        from weasyprint import HTML
-        return [HTML(string=html).write_pdf() for html in htmls]
-    except Exception as exc:
-        raise RuntimeError(
-            'PDF export requires Playwright/Chromium or WeasyPrint with its system libraries (Pango).'
-        ) from exc
+    return _html_to_pdfs_playwright(htmls, landscape=landscape)
 
 
 def _html_to_pdfs_playwright(html_list, landscape=True):
