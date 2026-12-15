@@ -51,5 +51,15 @@
         </tr>
     </table>
     {% endfor %}
+    <script>
+        // Equalize card heights: stretch every card to the tallest one so
+        // long names/workplaces don't make individual cards longer.
+        document.addEventListener('DOMContentLoaded', function() {
+            var cards = document.querySelectorAll('.card');
+            var max = 0;
+            cards.forEach(function(c) { max = Math.max(max, c.offsetHeight); });
+            cards.forEach(function(c) { c.style.height = max + 'px'; });
+        });
+    </script>
 </body>
 </html>
