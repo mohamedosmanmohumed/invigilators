@@ -613,8 +613,10 @@ def exam_center_report(request):
             try:
                 msg.send(fail_silently=False)
             except Exception as exc:
-                messages.error(request, f'Could not send the email: {exc}')
-                return redirect('exam_center_report')
+                if delivery == 'email':
+                    messages.error(request, f'Could not send the email: {exc}')
+                    return redirect('exam_center_report')
+                messages.warning(request, f'Could not send the email ({exc}), but the PDF is downloading.')
 
         if delivery == 'email':
             messages.success(request, f'Report emailed to {email}.')
