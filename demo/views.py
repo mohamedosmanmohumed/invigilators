@@ -16,9 +16,6 @@ from django.http import FileResponse, HttpResponse, Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.core.exceptions import PermissionDenied
-from django.core.mail import EmailMessage
-from django.core.validators import validate_email
-from django.core.exceptions import ValidationError
 from django.db.models import Count, Q, F
 from django.utils import timezone
 from django.conf import settings as dj_settings
@@ -588,42 +585,8 @@ def exam_center_report(request):
             messages.error(request, f'Could not generate the report PDF: {exc}')
             return redirect('exam_center_report')
 
-        filename = 'Liiska-Ilaaladda-Dugsiyada-Sare.pdf'
-
-        delivery = request.POST.get('delivery', 'download')
-        if delivery not in ('download', 'email', 'both'):
-            delivery = 'download'
-        email = request.POST.get('email', '').strip()
-        if delivery != 'download':
-            if not email:
-                messages.error(request, 'Please enter an email address to send the report.')
-                return redirect('exam_center_report')
-            try:
-                validate_email(email)
-            except ValidationError:
-                messages.error(request, 'Please enter a valid email address.')
-                return redirect('exam_center_report')
-            msg = EmailMessage(
-                subject='Exam Center Report',
-                body='Attached is the exam center invigilator report PDF.',
-                from_email=dj_settings.DEFAULT_FROM_EMAIL,
-                to=[email],
-            )
-            msg.attach(filename, pdf_bytes, 'application/pdf')
-            try:
-                msg.send(fail_silently=False)
-            except Exception as exc:
-                if delivery == 'email':
-                    messages.error(request, f'Could not send the email: {exc}')
-                    return redirect('exam_center_report')
-                messages.warning(request, f'Could not send the email ({exc}), but the PDF is downloading.')
-
-        if delivery == 'email':
-            messages.success(request, f'Report emailed to {email}.')
-            return redirect('exam_center_report')
-
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
-        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        response['Content-Disposition'] = 'attachment; filename="Liiska-Ilaaladda-Dugsiyada-Sare.pdf"'
         return response
 
     return render(request, 'demo/exam_center_report_email.html', {
@@ -1046,33 +1009,16 @@ def _id_cards_export_dir():
     return path
 
 
-def _id_cards_export_job(job_id, assignment_ids, base_url, delivery='download', email=''):
+def _id_cards_export_job(job_id, assignment_ids, base_url):
     export_dir = _id_cards_export_dir()
     tmp_path = export_dir / f'{job_id}.tmp'
     final_path = export_dir / f'{job_id}.zip'
     error_path = export_dir / f'{job_id}.error'
-    meta_path = export_dir / f'{job_id}.meta'
     try:
-        meta_path.write_text(json.dumps({
-            'delivery': delivery,
-            'email': email,
-        }), encoding='utf-8')
         assignments = list(Assignment.objects.select_related(
             'invigilator__workplace', 'exam_center'
         ).filter(pk__in=assignment_ids))
-        zip_bytes = _id_cards_zip_bytes(assignments, base_url)
-
-        if delivery in ('email', 'both') and email:
-            msg = EmailMessage(
-                subject='Invigilator ID Cards',
-                body='Attached is the ZIP file containing the invigilator ID card PDFs, grouped by exam center.',
-                from_email=dj_settings.DEFAULT_FROM_EMAIL,
-                to=[email],
-            )
-            msg.attach('invigilator_id_cards.zip', zip_bytes, 'application/zip')
-            msg.send(fail_silently=False)
-
-        tmp_path.write_bytes(zip_bytes)
+        tmp_path.write_bytes(_id_cards_zip_bytes(assignments, base_url))
         tmp_path.replace(final_path)
     except Exception:
         tmp_path.unlink(missing_ok=True)
@@ -1082,35 +1028,19 @@ def _id_cards_export_job(job_id, assignment_ids, base_url, delivery='download', 
         connection.close()
 
 
-def _export_job_meta(export_dir, job_id):
-    meta_path = export_dir / f'{job_id}.meta'
-    if meta_path.exists():
-        try:
-            return json.loads(meta_path.read_text(encoding='utf-8'))
-        except (ValueError, OSError):
-            pass
-    return {}
-
-
 def export_id_cards_status(request, job_id):
     if not re.fullmatch(r'[0-9a-f]{16}', job_id):
         raise Http404
     export_dir = _id_cards_export_dir()
     zip_path = export_dir / f'{job_id}.zip'
-    meta = _export_job_meta(export_dir, job_id)
     if zip_path.exists():
-        if meta.get('delivery') == 'email':
-            return render(request, 'demo/export_status.html', {
-                'sent_to': meta.get('email', ''),
-                'sent': True,
-            })
         response = FileResponse(zip_path.open('rb'), content_type='application/zip')
         response['Content-Disposition'] = 'attachment; filename="invigilator_id_cards.zip"'
         return response
     if (export_dir / f'{job_id}.error').exists():
         messages.error(request, 'ID card export failed. Please try again.')
         return redirect('export_id_cards')
-    return render(request, 'demo/export_status.html', {'job_id': job_id, 'delivery': meta.get('delivery', 'download')})
+    return render(request, 'demo/export_status.html', {'job_id': job_id})
 
 
 def export_id_cards(request):
@@ -1120,25 +1050,11 @@ def export_id_cards(request):
             messages.error(request, 'Please select at least one assignment to export.')
             return redirect('export_id_cards')
 
-        delivery = request.POST.get('delivery', 'download')
-        if delivery not in ('download', 'email', 'both'):
-            delivery = 'download'
-        email = request.POST.get('email', '').strip()
-        if delivery != 'download':
-            if not email:
-                messages.error(request, 'Please enter an email address to send the ID cards.')
-                return redirect('export_id_cards')
-            try:
-                validate_email(email)
-            except ValidationError:
-                messages.error(request, 'Please enter a valid email address.')
-                return redirect('export_id_cards')
-
         job_id = uuid.uuid4().hex[:16]
         base_url = _site_base_url(request)
         threading.Thread(
             target=_id_cards_export_job,
-            args=(job_id, ids, base_url, delivery, email),
+            args=(job_id, ids, base_url),
             daemon=True,
         ).start()
         return redirect('export_id_cards_status', job_id=job_id)

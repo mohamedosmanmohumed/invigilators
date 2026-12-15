@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    {% if not sent %}<meta http-equiv="refresh" content="4">{% endif %}
-    <title>{% if sent %}ID Cards Sent{% else %}Preparing ID Cards{% endif %} - Xafiiska Waxbarashada Degmada Hargeysa</title>
+    <meta http-equiv="refresh" content="4">
+    <title>Preparing ID Cards - Xafiiska Waxbarashada Degmada Hargeysa</title>
     <style>
         body {
             font-family: 'Segoe UI', Arial, sans-serif;
@@ -31,44 +31,16 @@
             animation: spin 0.9s linear infinite;
             margin: 0 auto 20px;
         }
-        .check {
-            width: 56px;
-            height: 56px;
-            background: #d1fae5;
-            color: #059669;
-            border-radius: 50%;
-            font-size: 30px;
-            line-height: 56px;
-            margin: 0 auto 20px;
-        }
         @keyframes spin { to { transform: rotate(360deg); } }
         h1 { font-size: 20px; color: #111827; margin: 0 0 10px; }
-        p { font-size: 14px; color: #6b7280; margin: 0 0 18px; line-height: 1.5; }
-        a.btn {
-            display: inline-block;
-            background: #4f46e5;
-            color: #fff;
-            text-decoration: none;
-            padding: 10px 22px;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 14px;
-        }
-        a.btn:hover { background: #4338ca; }
+        p { font-size: 14px; color: #6b7280; margin: 0; line-height: 1.5; }
     </style>
 </head>
 <body>
     <div class="box">
-        {% if sent %}
-            <div class="check">&#10003;</div>
-            <h1>ID cards sent</h1>
-            <p>The ZIP file with all ID card PDFs has been emailed to <strong>{{ sent_to }}</strong>. Please check the inbox (and spam folder).</p>
-            <a class="btn" href="{% url 'assignment_list' %}">Back to Assignments</a>
-        {% else %}
-            <div class="spinner"></div>
-            <h1>Preparing your ID cards</h1>
-            <p>{% if delivery == 'email' %}The PDFs are being generated and will be emailed to you.{% elif delivery == 'both' %}The PDFs are being generated — they will download here and be emailed to you.{% else %}This can take a few minutes for large exports. This page refreshes automatically — the ZIP file will download as soon as it is ready.{% endif %}</p>
-        {% endif %}
+        <div class="spinner"></div>
+        <h1>Preparing your ID cards</h1>
+        <p>This can take a few minutes for large exports. This page refreshes automatically — the ZIP file will download as soon as it is ready.</p>
     </div>
 </body>
 </html>
