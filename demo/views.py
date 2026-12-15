@@ -588,8 +588,40 @@ def exam_center_report(request):
             messages.error(request, f'Could not generate the report PDF: {exc}')
             return redirect('exam_center_report')
 
+        filename = 'Liiska-Ilaaladda-Dugsiyada-Sare.pdf'
+
+        delivery = request.POST.get('delivery', 'download')
+        if delivery not in ('download', 'email', 'both'):
+            delivery = 'download'
+        email = request.POST.get('email', '').strip()
+        if delivery != 'download':
+            if not email:
+                messages.error(request, 'Please enter an email address to send the report.')
+                return redirect('exam_center_report')
+            try:
+                validate_email(email)
+            except ValidationError:
+                messages.error(request, 'Please enter a valid email address.')
+                return redirect('exam_center_report')
+            msg = EmailMessage(
+                subject='Exam Center Report',
+                body='Attached is the exam center invigilator report PDF.',
+                from_email=dj_settings.DEFAULT_FROM_EMAIL,
+                to=[email],
+            )
+            msg.attach(filename, pdf_bytes, 'application/pdf')
+            try:
+                msg.send(fail_silently=False)
+            except Exception as exc:
+                messages.error(request, f'Could not send the email: {exc}')
+                return redirect('exam_center_report')
+
+        if delivery == 'email':
+            messages.success(request, f'Report emailed to {email}.')
+            return redirect('exam_center_report')
+
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
-        response['Content-Disposition'] = 'attachment; filename="Liiska-Ilaaladda-Dugsiyada-Sare.pdf"'
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response
 
     return render(request, 'demo/exam_center_report_email.html', {
